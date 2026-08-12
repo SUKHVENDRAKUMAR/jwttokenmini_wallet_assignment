@@ -1,0 +1,212 @@
+{
+    "info": {
+        "name": "Mini Wallet API",
+        "description": "Complete Postman collection for the Mini Wallet API built with Django REST Framework + SimpleJWT.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:8000/api",
+            "type": "string"
+        },
+        {
+            "key": "access_token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "refresh_token",
+            "value": "",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Register User",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"}
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"username\": \"testuser\",\n    \"email\": \"test@example.com\",\n    \"password\": \"Test@123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/register/",
+                            "host": ["{{base_url}}"],
+                            "path": ["register", ""]
+                        },
+                        "description": "Register a new user. A wallet is automatically created.\n\nExpected: 201 Created\n```json\n{\n    \"message\": \"User registered successfully\",\n    \"user\": {\n        \"id\": 1,\n        \"username\": \"testuser\",\n        \"email\": \"test@example.com\"\n    }\n}\n```"
+                    }
+                },
+                {
+                    "name": "Login (Get JWT Tokens)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "pm.collectionVariables.set('access_token', json.access);",
+                                    "pm.collectionVariables.set('refresh_token', json.refresh);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"}
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"Test@123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/login/",
+                            "host": ["{{base_url}}"],
+                            "path": ["login", ""]
+                        },
+                        "description": "Login with credentials to receive JWT tokens.\nThe test script auto-saves tokens as collection variables.\n\nExpected: 200 OK\n```json\n{\n    \"refresh\": \"<refresh_token>\",\n    \"access\": \"<access_token>\"\n}\n```"
+                    }
+                },
+                {
+                    "name": "Refresh Access Token",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "pm.collectionVariables.set('access_token', json.access);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"}
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"refresh\": \"{{refresh_token}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/token/refresh/",
+                            "host": ["{{base_url}}"],
+                            "path": ["token", "refresh", ""]
+                        },
+                        "description": "Use the refresh token to get a new access token.\n\nExpected: 200 OK\n```json\n{\n    \"access\": \"<new_access_token>\"\n}\n```"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Wallet",
+            "item": [
+                {
+                    "name": "Get Wallet Balance",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer {{access_token}}"}
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/wallet/",
+                            "host": ["{{base_url}}"],
+                            "path": ["wallet", ""]
+                        },
+                        "description": "Get the authenticated user's wallet balance.\n\nExpected: 200 OK\n```json\n{\n    \"user\": \"testuser\",\n    \"balance\": \"700.00\"\n}\n```"
+                    }
+                },
+                {
+                    "name": "Deposit Money",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"},
+                            {"key": "Authorization", "value": "Bearer {{access_token}}"}
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"amount\": \"1000.00\",\n    \"description\": \"Cash deposit\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/wallet/deposit/",
+                            "host": ["{{base_url}}"],
+                            "path": ["wallet", "deposit", ""]
+                        },
+                        "description": "Deposit money into the wallet.\n\nExpected: 201 Created\n```json\n{\n    \"message\": \"Money deposited successfully\",\n    \"transaction\": {\n        \"id\": 1,\n        \"type\": \"DEPOSIT\",\n        \"amount\": \"1000.00\",\n        \"balance_after_transaction\": \"1000.00\",\n        \"description\": \"Cash deposit\"\n    },\n    \"current_balance\": \"1000.00\"\n}\n```"
+                    }
+                },
+                {
+                    "name": "Withdraw Money",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {"key": "Content-Type", "value": "application/json"},
+                            {"key": "Authorization", "value": "Bearer {{access_token}}"}
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"amount\": \"300.00\",\n    \"description\": \"ATM withdrawal\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/wallet/withdraw/",
+                            "host": ["{{base_url}}"],
+                            "path": ["wallet", "withdraw", ""]
+                        },
+                        "description": "Withdraw money from the wallet.\n\nExpected: 200 OK\n```json\n{\n    \"message\": \"Money withdrawn successfully\",\n    \"transaction\": {...},\n    \"current_balance\": \"700.00\"\n}\n```\n\nInsufficient balance → 400 Bad Request:\n```json\n{\n    \"error\": \"Insufficient wallet balance\"\n}\n```"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Transactions",
+            "item": [
+                {
+                    "name": "List Transactions",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer {{access_token}}"}
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/wallet/transactions/?page=1&page_size=10",
+                            "host": ["{{base_url}}"],
+                            "path": ["wallet", "transactions", ""],
+                            "query": [
+                                {"key": "page", "value": "1"},
+                                {"key": "page_size", "value": "10"}
+                            ]
+                        },
+                        "description": "List all transactions for the authenticated user (newest first, paginated).\n\nExpected: 200 OK\n```json\n{\n    \"count\": 2,\n    \"next\": null,\n    \"previous\": null,\n    \"results\": [\n        {\n            \"id\": 2,\n            \"type\": \"WITHDRAW\",\n            \"amount\": \"300.00\",\n            \"balance_after_transaction\": \"700.00\",\n            \"description\": \"ATM withdrawal\",\n            \"created_at\": \"2026-08-12T10:00:00Z\"\n        }\n    ]\n}\n```"
+                    }
+                },
+                {
+                    "name": "Get Transaction Detail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {"key": "Authorization", "value": "Bearer {{access_token}}"}
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/wallet/transactions/1/",
+                            "host": ["{{base_url}}"],
+                            "path": ["wallet", "transactions", "1", ""]
+                        },
+                        "description": "Get a single transaction by ID. Only the owner can access it.\n\nExpected: 200 OK\nIf the transaction belongs to another user → 404 Not Found"
+                    }
+                }
+            ]
+        }
+    ]
+}
